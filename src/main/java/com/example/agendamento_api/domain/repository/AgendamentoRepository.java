@@ -45,4 +45,17 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> 
         ORDER BY a.dataHoraInicio ASC
     """)
     List<Agendamento> findAllAPartirDeHojeComServicos(@Param("inicioHoje") LocalDateTime inicioHoje);
+
+    @Query("""
+        SELECT COUNT(a) >= 2 FROM Agendamento a
+        WHERE a.telefoneCliente = :telefoneCliente
+          AND a.dataHoraInicio BETWEEN :inicioDia AND :fimDia
+          AND a.status <> :statusCancelado
+    """)
+    boolean existeAgendamentoNoDiaParaTelefone(
+        @Param("telefoneCliente") String telefoneCliente,
+        @Param("inicioDia") LocalDateTime inicioDia,
+        @Param("fimDia") LocalDateTime fimDia,
+        @Param("statusCancelado") StatusAgendamento statusCancelado
+    );
 }

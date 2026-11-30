@@ -82,6 +82,14 @@ public class AgendamentoService {
             throw new RuntimeException("Não é possível agendar em uma data ou horário que já passou.");
         }
 
+        // Impede que o mesmo telefone faça mais de um agendamento ativo no mesmo dia
+        LocalDateTime inicioDia = inicio.toLocalDate().atStartOfDay();
+        LocalDateTime fimDia = inicio.toLocalDate().atTime(23, 59, 59);
+        if (agendamentoRepository.existeAgendamentoNoDiaParaTelefone(
+                telefone, inicioDia, fimDia, StatusAgendamento.CANCELADO)) {
+            throw new RuntimeException("Você já possui um agendamento ativo para este WhatsApp nesta data.");
+        }
+
         // Valida se todos os blocos consecutivos estão abertos na disponibilidade daquele dia
         validarDisponibilidadeBlocos(inicio, blocosNecessarios);
 
