@@ -10,6 +10,7 @@ import com.example.agendamento_api.domain.repository.ServicoRepository;
 import com.example.agendamento_api.dto.AgendamentoRequestDTO;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.scheduling.annotation.Scheduled;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -153,5 +154,16 @@ public class AgendamentoService {
 
         agendamento.setStatus(StatusAgendamento.CANCELADO);
         return agendamentoRepository.save(agendamento);
+    }
+    // Roda todos os dias às 20:00 (horário de Brasília)
+    @Scheduled(cron = "0 0 20 * * *", zone = "America/Sao_Paulo")
+    @Transactional
+    public void concluirAtendimentosDoDiaAutomaticamente() {
+        LocalDateTime agora = LocalDateTime.now(ZoneId.of("America/Sao_Paulo"));
+        agendamentoRepository.concluirAgendamentosPassados(
+                StatusAgendamento.CONFIRMADO,
+                StatusAgendamento.CONCLUIDO,
+                agora
+        );
     }
 }

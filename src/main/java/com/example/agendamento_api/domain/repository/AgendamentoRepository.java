@@ -6,6 +6,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -57,5 +59,18 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> 
         @Param("inicioDia") LocalDateTime inicioDia,
         @Param("fimDia") LocalDateTime fimDia,
         @Param("statusCancelado") StatusAgendamento statusCancelado
+    );
+    @Modifying
+    @Transactional
+    @Query("""
+        UPDATE Agendamento a
+        SET a.status = :statusConcluido
+        WHERE a.status = :statusConfirmado
+          AND a.dataHoraFim < :limite
+    """)
+    int concluirAgendamentosPassados(
+        @Param("statusConfirmado") StatusAgendamento statusConfirmado,
+        @Param("statusConcluido") StatusAgendamento statusConcluido,
+        @Param("limite") LocalDateTime limite
     );
 }
