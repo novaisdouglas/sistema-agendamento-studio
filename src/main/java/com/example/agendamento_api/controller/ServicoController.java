@@ -23,6 +23,6 @@ public class ServicoController {
 
     @GetMapping
     public ResponseEntity<List<Servico>> listarTodos() {
-        return ResponseEntity.ok(servicoRepository.findAll());
+        return ResponseEntity.ok(servicoRepository.findAllByOrderByIdAsc());
     }
 }

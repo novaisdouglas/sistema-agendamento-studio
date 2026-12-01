@@ -123,9 +123,13 @@ async function carregarConfiguracaoDoDia(dataString) {
     horariosAtivosNoDia = new Set(dados.horarios || []);
     renderizarGradeHorariosAdmin();
   } catch (err) {
-    exibirMensagem(mensagemDispBox, "Erro ao carregar configuração do dia.", "erro");
+      if (!navigator.onLine || err instanceof TypeError) {
+        exibirMensagem(mensagemDispBox, "Sem conexão com a internet. Verifique seu Wi-Fi ou dados móveis.", "erro");
+      } else {
+        exibirMensagem(mensagemDispBox, "Erro ao carregar configuração do dia.", "erro");
+      }
+    }
   }
-}
 
 function renderizarGradeHorariosAdmin() {
   gradeHorariosAdmin.innerHTML = "";
