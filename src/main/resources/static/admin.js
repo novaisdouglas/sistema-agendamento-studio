@@ -96,10 +96,16 @@ function formatarDataLocal(data) {
 // 2. Controle de Horários e Folgas
 function inicializarConfiguracaoDia() {
   const hoje = formatarDataLocal(new Date());
+  dataConfig.min = hoje;
   dataConfig.value = hoje;
   carregarConfiguracaoDoDia(hoje);
 
   dataConfig.addEventListener("change", () => {
+    const hojeAtual = formatarDataLocal(new Date());
+    if (dataConfig.value && dataConfig.value < hojeAtual) {
+      exibirMensagem(mensagemDispBox, "Não é possível selecionar datas passadas.", "erro");
+      dataConfig.value = hojeAtual;
+    }
     carregarConfiguracaoDoDia(dataConfig.value);
   });
 
@@ -109,6 +115,7 @@ function inicializarConfiguracaoDia() {
 
   btnSalvarDisp.addEventListener("click", salvarConfiguracaoDoDia);
 }
+
 
 async function carregarConfiguracaoDoDia(dataString) {
   if (!dataString) return;
@@ -184,7 +191,24 @@ async function salvarConfiguracaoDoDia() {
   }
 }
 
-// 3. Agenda Completa Agrupada
+// 3. Agenda Completa Agrupada + Filtro Rápido
+const filtroBuscaTexto = document.getElementById("filtroBuscaTexto");
+const filtroBuscaData = document.getElementById("filtroBuscaData");
+const btnLimparFiltros = document.getElementById("btnLimparFiltros");
+const contadorFiltro = document.getElementById("contadorFiltro");
+
+function normalizarTexto(str) {
+  return String(str || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+function apenasNumeros(str) {
+  return String(str || "").replace(/\D/g, "");
+}
+
 function extrairHorario(dataIso) {
   if (!dataIso) return "";
   const dataObj = new Date(dataIso);
@@ -216,9 +240,184 @@ function formatarTituloDia(dataChave) {
   return `${diaSemanaCapitalizado} • ${dataFormatada}`;
 }
 
-    async function carregarTodosAgendamentos() {
-    try {
-      const response = await fetch(`${API_URL}/agendamentos`, {
+function renderizarAgenda() {
+  agendaAgrupada.innerHTML = "";
+
+  const termoRaw = filtroBuscaTexto ? filtroBuscaTexto.value : "";
+  const termoTexto = normalizarTexto(termoRaw);
+  const termoNumerico = apenasNumeros(termoRaw);
+  const dataFiltro = filtroBuscaData ? filtroBuscaData.value : "";
+
+  const temFiltroAtivo = Boolean(termoTexto || termoNumerico || dataFiltro);
+  if (btnLimparFiltros) {
+    btnLimparFiltros.style.display = temFiltroAtivo ? "inline-block" : "none";
+  }
+
+  const listaFiltrada = todosAgendamentos.filter((ag) => {
+    const dataChave = ag.dataHoraInicio.split("T")[0];
+
+    // Filtro por dia
+    if (dataFiltro && dataChave !== dataFiltro) {
+      return false;
+    }
+
+    // Filtro por nome, telefone ou ID
+    if (!termoTexto && !termoNumerico) return true;
+
+    const bateNome = termoTexto.length > 0 && normalizarTexto(ag.nomeCliente).includes(termoTexto);
+    const bateTelefone = termoNumerico.length > 0 && apenasNumeros(ag.telefoneCliente).includes(termoNumerico);
+    const bateId = termoNumerico.length > 0 && String(ag.id) .includes(termoNumerico);
+
+    return bateNome || bateTelefone || bateId;
+  });
+
+  if (contadorFiltro) {
+    if (temFiltroAtivo) {
+      contadorFiltro.style.display = "block";
+      contadorFiltro.textContent = `Exibindo ${listaFiltrada.length} de ${todosAgendamentos.length} agendamentos`;
+    } else {
+      contadorFiltro.style.display = "none";
+    }
+  }
+
+  if (listaFiltrada.length === 0) {
+    agendaAgrupada.innerHTML = `
+      <p style="text-align: center; color: #94a3b8; padding: 20px;">
+        ${temFiltroAtivo
+          ? "Nenhum agendamento encontrado para esse filtro."
+          : "Nenhum agendamento futuro encontrado."}
+      </p>`;
+    return;
+  }
+
+  const gruposPorData = {};
+  listaFiltrada.forEach((ag) => {
+    const dataChave = ag.dataHoraInicio.split("T")[0];
+    if (!gruposPorData[dataChave]) {
+      gruposPorData[dataChave] = [];
+    }
+    gruposPorData[dataChave].push(ag);
+  });
+
+  Object.keys(gruposPorData).forEach((dataChave) => {
+    const listaDoDia = gruposPorData[dataChave];
+    const tituloDia = formatarTituloDia(dataChave);
+    const totalClientesAtivos = listaDoDia.filter((ag) => ag.status !== "CANCELADO").length;
+
+    const blocoDia = document.createElement("div");
+    blocoDia.style.marginBottom = "30px";
+
+    let linhasTabela = "";
+    listaDoDia.forEach((ag) => {
+      const horaInicio = extrairHorario(ag.dataHoraInicio);
+      const horaFim = ag.dataHoraFim ? extrairHorario(ag.dataHoraFim) : "";
+      const horarioExibicao = horaFim ? `${horaInicio} - ${horaFim}` : horaInicio;
+      const telefoneLimpo = ag.telefoneCliente.replace(/\D/g, "");
+      const valorFormatado = ag.precoServico != null
+        ? `R$ ${Number(ag.precoServico).toFixed(2).replace(".", ",")}`
+        : "";
+
+      const classeLinha =
+        ag.status === "CONCLUIDO"
+          ? "linha-concluida"
+          : ag.status === "CANCELADO"
+          ? "linha-cancelada"
+          : "";
+
+      linhasTabela += `
+        <tr class="${classeLinha}">
+          <td><strong style="color: #94a3b8;">#${ag.id}</strong></td>
+          <td style="white-space: nowrap;"><strong style="color: #fcd34d;">${horarioExibicao}</strong></td>
+          <td><strong>${ag.nomeCliente}</strong></td>
+          <td>
+            <a href="https://wa.me/55${telefoneLimpo}" target="_blank" style="text-decoration: none; font-weight: bold;">
+              ${ag.telefoneCliente}
+            </a>
+          </td>
+          <td>
+            <div>${ag.nomeServico}</div>
+            ${valorFormatado ? `<small style="color: #94a3b8;">${valorFormatado}</small>` : ""}
+          </td>
+          <td><span class="status-badge status-${ag.status}">${ag.status}</span></td>
+          <td>
+            ${ag.status === "CONFIRMADO" ? `
+              <div style="display: flex; gap: 6px;">
+                <button type="button" class="btn-concluir" onclick="concluirAgendamento(${ag.id})">
+                  Concluir
+                </button>
+                <button type="button" class="btn-cancelar" onclick="cancelarAgendamento(${ag.id})">
+                  Cancelar
+                </button>
+              </div>
+            ` : `<span style="color: #64748b; font-size: 0.85rem;">—</span>`}
+          </td>
+        </tr>
+      `;
+    });
+
+    blocoDia.innerHTML = `
+      <div style="
+        background: rgba(245, 158, 11, 0.12);
+        border-left: 4px solid #f59e0b;
+        padding: 10px 15px;
+        border-radius: 6px;
+        margin-bottom: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      ">
+        <span style="color: #fde047; font-weight: 700; font-size: 0.95rem; letter-spacing: 0.5px;">
+          ${tituloDia}
+        </span>
+        <span style="color: #cbd5e1; font-size: 0.82rem;">
+          ${totalClientesAtivos} ${totalClientesAtivos === 1 ? "cliente" : "clientes"}
+        </span>
+      </div>
+
+      <div class="tabela-container">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Horário</th>
+              <th>Cliente</th>
+              <th>WhatsApp</th>
+              <th>Serviço</th>
+              <th>Status</th>
+              <th>Ação</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${linhasTabela}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    agendaAgrupada.appendChild(blocoDia);
+  });
+}
+
+if (filtroBuscaTexto) {
+  filtroBuscaTexto.addEventListener("input", renderizarAgenda);
+}
+if (filtroBuscaData) {
+  filtroBuscaData.min = formatarDataLocal(new Date());
+
+  filtroBuscaData.addEventListener("change", () => {
+    const hojeAtual = formatarDataLocal(new Date());
+    if (filtroBuscaData.value && filtroBuscaData.value < hojeAtual) {
+      filtroBuscaData.value = "";
+      exibirMensagem(mensagemBox, "Selecione hoje ou uma data futura para filtrar.", "erro");
+    }
+    renderizarAgenda();
+  });
+}
+
+
+async function carregarTodosAgendamentos() {
+  try {
+    const response = await fetch(`${API_URL}/agendamentos`, {
       headers: getHeadersAdmin()
     });
 
@@ -232,124 +431,8 @@ function formatarTituloDia(dataChave) {
     if (!response.ok) throw new Error("Erro ao buscar agenda.");
 
     todosAgendamentos = await response.json();
-    agendaAgrupada.innerHTML = "";
-
-    if (todosAgendamentos.length === 0) {
-      agendaAgrupada.innerHTML = `
-        <p style="text-align: center; color: #94a3b8; padding: 20px;">
-          Nenhum agendamento futuro encontrado.
-        </p>`;
-      return;
-    }
-
     todosAgendamentos.sort((a, b) => a.dataHoraInicio.localeCompare(b.dataHoraInicio));
-
-    const gruposPorData = {};
-    todosAgendamentos.forEach((ag) => {
-      const dataChave = ag.dataHoraInicio.split("T")[0];
-      if (!gruposPorData[dataChave]) {
-        gruposPorData[dataChave] = [];
-      }
-      gruposPorData[dataChave].push(ag);
-    });
-
-    Object.keys(gruposPorData).forEach((dataChave) => {
-      const listaDoDia = gruposPorData[dataChave];
-      const tituloDia = formatarTituloDia(dataChave);
-      const totalClientesAtivos = listaDoDia.filter((ag) => ag.status !== "CANCELADO").length;
-
-      const blocoDia = document.createElement("div");
-      blocoDia.style.marginBottom = "30px";
-
-      let linhasTabela = "";
-      listaDoDia.forEach((ag) => {
-        const horaInicio = extrairHorario(ag.dataHoraInicio);
-        const horaFim = ag.dataHoraFim ? extrairHorario(ag.dataHoraFim) : "";
-        const horarioExibicao = horaFim ? `${horaInicio} - ${horaFim}` : horaInicio;
-        const telefoneLimpo = ag.telefoneCliente.replace(/\D/g, "");
-        const valorFormatado = ag.precoServico != null
-          ? `R$ ${Number(ag.precoServico).toFixed(2).replace(".", ",")}`
-          : "";
-
-        const classeLinha =
-          ag.status === "CONCLUIDO"
-            ? "linha-concluida"
-            : ag.status === "CANCELADO"
-            ? "linha-cancelada"
-            : "";
-
-        linhasTabela += `
-          <tr class="${classeLinha}">
-            <td><strong style="color: #94a3b8;">#${ag.id}</strong></td>
-            <td style="white-space: nowrap;"><strong style="color: #fcd34d;">${horarioExibicao}</strong></td>
-            <td><strong>${ag.nomeCliente}</strong></td>
-            <td>
-              <a href="https://wa.me/55${telefoneLimpo}" target="_blank" style="text-decoration: none; font-weight: bold;">
-                ${ag.telefoneCliente}
-              </a>
-            </td>
-            <td>
-              <div>${ag.nomeServico}</div>
-              ${valorFormatado ? `<small style="color: #94a3b8;">${valorFormatado}</small>` : ""}
-            </td>
-            <td><span class="status-badge status-${ag.status}">${ag.status}</span></td>
-            <td>
-              ${ag.status === "CONFIRMADO" ? `
-                <div style="display: flex; gap: 6px;">
-                  <button type="button" class="btn-concluir" onclick="concluirAgendamento(${ag.id})">
-                    Concluir
-                  </button>
-                  <button type="button" class="btn-cancelar" onclick="cancelarAgendamento(${ag.id})">
-                    Cancelar
-                  </button>
-                </div>
-              ` : `<span style="color: #64748b; font-size: 0.85rem;">—</span>`}
-            </td>
-          </tr>
-        `;
-      });
-
-      blocoDia.innerHTML = `
-        <div style="
-          background: rgba(245, 158, 11, 0.12);
-          border-left: 4px solid #f59e0b;
-          padding: 10px 15px;
-          border-radius: 6px;
-          margin-bottom: 10px;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-        ">
-          <span style="color: #fde047; font-weight: 700; font-size: 0.95rem; letter-spacing: 0.5px;">
-            ${tituloDia}
-          </span>
-          <span style="color: #cbd5e1; font-size: 0.82rem;">
-            ${totalClientesAtivos} ${totalClientesAtivos === 1 ? "cliente" : "clientes"}
-          </span>
-        </div>
-
-        <div class="tabela-container">
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Horário</th>
-                <th>Cliente</th>
-                <th>WhatsApp</th>
-                <th>Serviço</th>
-                <th>Status</th>
-                <th>Ação</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${linhasTabela}
-            </tbody>
-          </table>
-        </div>
-      `;
-
-      agendaAgrupada.appendChild(blocoDia);
-    });
+    renderizarAgenda();
   } catch (err) {
     agendaAgrupada.innerHTML = `
       <p style="text-align: center; color: #fca5a5;">

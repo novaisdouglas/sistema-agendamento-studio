@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Painel Administrativo - Agenda</title>
-  <link rel="stylesheet" href="style.css?v=14"> <!-- Sempre que o arquivo for atualizado, aumentar o número após o ?v= -->
+  <link rel="stylesheet" href="style.css?v=15"> <!-- Sempre que o arquivo for atualizado, aumentar o número após o ?v= -->
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
@@ -66,6 +66,33 @@
 
       <div id="mensagemBox" class="mensagem" style="display: none;"></div>
 
+            <!-- Barra de Pesquisa Rápida -->
+      <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(245, 158, 11, 0.22); border-radius: 10px; padding: 14px; margin-bottom: 20px;">
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <input
+            type="text"
+            id="filtroBuscaTexto"
+            placeholder="Buscar por nome, telefone ou ID..."
+            style="flex: 2; min-width: 210px; margin: 0;"
+          >
+          <input
+            type="date"
+            id="filtroBuscaData"
+            title="Filtrar por dia"
+            style="flex: 1; min-width: 145px; margin: 0;"
+          >
+          <button
+            type="button"
+            id="btnLimparFiltros"
+            style="display: none; background: rgba(239, 68, 68, 0.14); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px; padding: 0 14px; cursor: pointer; font-weight: 600; min-height: 42px;"
+          >
+            Limpar
+          </button>
+        </div>
+        <div id="contadorFiltro" style="font-size: 0.82rem; color: #a8a29e; margin-top: 8px; display: none;"></div>
+      </div>
+
+
       <!-- Container onde os dias serão gerados automaticamente -->
       <div id="agendaAgrupada">
         <p style="text-align: center; color: #94a3b8;">Carregando agenda...</p>
@@ -107,6 +134,6 @@
     </div>
   </div>
 
-  <script src="admin.js?v=14"></script> <!-- Sempre que o arquivo for atualizado, aumentar o número após o ?v= -->
+  <script src="admin.js?v=15"></script> <!-- Sempre que o arquivo for atualizado, aumentar o número após o ?v= -->
 </body>
 </html>
