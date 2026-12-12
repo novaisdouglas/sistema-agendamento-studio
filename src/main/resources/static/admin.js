@@ -401,6 +401,7 @@ function renderizarAgenda() {
 if (filtroBuscaTexto) {
   filtroBuscaTexto.addEventListener("input", renderizarAgenda);
 }
+
 if (filtroBuscaData) {
   filtroBuscaData.min = formatarDataLocal(new Date());
 
@@ -414,6 +415,14 @@ if (filtroBuscaData) {
   });
 }
 
+if (btnLimparFiltros) {
+  btnLimparFiltros.addEventListener("click", (e) => {
+    e.preventDefault();
+    if (filtroBuscaTexto) filtroBuscaTexto.value = "";
+    if (filtroBuscaData) filtroBuscaData.value = "";
+    renderizarAgenda();
+  });
+}
 
 async function carregarTodosAgendamentos() {
   try {
