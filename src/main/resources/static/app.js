@@ -440,15 +440,44 @@ btnConfirmarModal.addEventListener("click", async () => {
   }
 });
 
-dataAgendamento.addEventListener("change", () => {
-  if (dataAgendamento.value && dataAgendamento.value < hojeISO) {
+function atualizarDataNoChange() {
+  const valor = dataAgendamento.value;
+  if (!valor) {
+    esconderMensagem();
+    renderizarGradeHorarios("");
+    return;
+  }
+
+  const anoDigitado = Number(valor.split("-")[0]);
+  if (anoDigitado < 2000) {
+    return;
+  }
+
+  if (valor < hojeISO) {
+    exibirMensagem("Não é possível selecionar uma data que já passou.", "erro");
+    gradeHorarios.innerHTML = '<p style="color: #94a3b8; font-size: 0.9em; grid-column: 1 / -1; text-align: center;">Selecione uma data válida para ver os horários.</p>';
+    horarioSelecionado.value = "";
+    btnConfirmar.disabled = true;
+    return;
+  }
+
+  esconderMensagem();
+  renderizarGradeHorarios(valor);
+}
+
+dataAgendamento.addEventListener("change", atualizarDataNoChange);
+
+// Só corrige o campo de volta para hoje quando o usuário terminar de editar e sair do campo
+dataAgendamento.addEventListener("blur", () => {
+  const valor = dataAgendamento.value;
+  if (valor && valor < hojeISO) {
     exibirMensagem("Não é possível selecionar uma data que já passou.", "erro");
     dataAgendamento.value = hojeISO;
-  } else {
-    esconderMensagem();
+    renderizarGradeHorarios(hojeISO);
   }
-  renderizarGradeHorarios(dataAgendamento.value);
 });
+
+
 
 btnConfirmar.disabled = true;
 carregarServicos();
