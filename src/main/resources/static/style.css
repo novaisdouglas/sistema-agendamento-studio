@@ -191,28 +191,6 @@ input[type="date"]::-webkit-date-and-time-value {
   margin: 0;
 }
 
-/* Mostra dd/mm/aaaa apenas no celular (Edge, Bing, etc.) sem alterar o PC */
-@media (max-width: 768px) {
-  input[type="date"]:invalid::-webkit-datetime-edit {
-    color: transparent;
-  }
-
-  input[type="date"]:invalid::before {
-    content: "dd/mm/aaaa";
-    color: #64748b;
-  }
-
-  input[type="date"]:focus:invalid::before,
-  input[type="date"]:valid::before {
-    content: none;
-  }
-
-  input[type="date"]:focus:invalid::-webkit-datetime-edit,
-  input[type="date"]:valid::-webkit-datetime-edit {
-    color: var(--text-main);
-  }
-}
-
 
 input::placeholder {
   color: #52525b;
