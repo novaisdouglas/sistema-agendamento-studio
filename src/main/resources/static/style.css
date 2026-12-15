@@ -225,14 +225,19 @@ select:focus {
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.btn-horario:hover:not(:disabled) {
-  transform: translateY(-2px);
-  border-color: var(--gold-light);
-  background: rgba(245, 158, 11, 0.12);
-  box-shadow: 0 6px 15px rgba(245, 158, 11, 0.15);
+@media (hover: hover) {
+  .btn-horario:hover:not(:disabled):not(.selecionado) {
+    transform: translateY(-2px);
+    border-color: var(--gold-light);
+    background: rgba(245, 158, 11, 0.12);
+    box-shadow: 0 6px 15px rgba(245, 158, 11, 0.15);
+  }
 }
 
-.btn-horario.selecionado {
+.btn-horario.selecionado,
+.btn-horario.selecionado:hover,
+.btn-horario.selecionado:focus,
+.btn-horario.selecionado:active {
   background: var(--gold-gradient);
   color: #09090b;
   font-weight: 700;
@@ -240,6 +245,7 @@ select:focus {
   transform: scale(1.04);
   box-shadow: 0 6px 20px rgba(245, 158, 11, 0.35);
 }
+
 
 .btn-horario:disabled {
   background: rgba(15, 15, 18, 0.5);
