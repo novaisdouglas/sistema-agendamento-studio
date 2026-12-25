@@ -1,4 +1,7 @@
-const API_URL = "https://sistema-agendamento-studio.onrender.com";
+const SUPABASE_URL = "https://bnvcwakatsazovmskhwa.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJudmN3YWthdHNhem92bXNraHdhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3ODAxMzMsImV4cCI6MjExMzM1NjEzM30.xl0E2zAzt6SUDN_2QKFojj9wBZEcgTHfC81m7TwcSDY";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
 const WHATSAPP_PROFISSIONAL = "5544998375875";
 
 const params = new URLSearchParams(window.location.search);
@@ -44,40 +47,45 @@ async function carregarDetalhes() {
   }
 
   try {
-    const res = await fetch(`${API_URL}/agendamentos/${agendamentoId}`);
-    if (!res.ok) {
+    const { data: ag, error } = await sb
+      .from("agendamentos")
+      .select("*")
+      .eq("id", agendamentoId)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (!ag) {
       carregando.style.display = "none";
       exibirMensagem("Agendamento não encontrado.", "erro");
       return;
     }
 
-    const ag = await res.json();
     carregando.style.display = "none";
 
     infoId.textContent = `#${ag.id}`;
-    infoCliente.textContent = ag.nomeCliente;
-    infoServico.textContent = ag.nomeServico;
-    infoDataHora.textContent = formatarDataBrasil(ag.dataHoraInicio);
+    infoCliente.textContent = ag.nome_cliente;
+    infoServico.textContent = ag.nome_servico;
+    infoDataHora.textContent = formatarDataBrasil(ag.data_hora_inicio);
     infoStatus.textContent = ag.status;
     infoStatus.className = `status-badge status-${ag.status}`;
 
     if (ag.status === "CANCELADO") {
-    btnCancelar.disabled = true;
-    btnCancelar.textContent = "Agendamento Cancelado";
-    btnCancelar.style.opacity = "0.5";
-    btnCancelar.style.cursor = "not-allowed";
-    if (avisoWhatsApp) avisoWhatsApp.style.display = "none";
-  
-  } else if (ag.status === "CONCLUIDO") {
-  btnCancelar.disabled = true;
-  btnCancelar.textContent = "Agendamento Concluído";
-  btnCancelar.style.setProperty("background-color", "rgba(16, 185, 129, 0.15)", "important");
-  btnCancelar.style.setProperty("color", "#34d399", "important");
-  btnCancelar.style.setProperty("border-color", "rgba(16, 185, 129, 0.4)", "important");
-  btnCancelar.style.setProperty("opacity", "1", "important");
-  btnCancelar.style.cursor = "default";
-  if (avisoWhatsApp) avisoWhatsApp.style.display = "none";
-}
+      btnCancelar.disabled = true;
+      btnCancelar.textContent = "Agendamento Cancelado";
+      btnCancelar.style.opacity = "0.5";
+      btnCancelar.style.cursor = "not-allowed";
+      if (avisoWhatsApp) avisoWhatsApp.style.display = "none";
+    } else if (ag.status === "CONCLUIDO") {
+      btnCancelar.disabled = true;
+      btnCancelar.textContent = "Agendamento Concluído";
+      btnCancelar.style.setProperty("background-color", "rgba(16, 185, 129, 0.15)", "important");
+      btnCancelar.style.setProperty("color", "#34d399", "important");
+      btnCancelar.style.setProperty("border-color", "rgba(16, 185, 129, 0.4)", "important");
+      btnCancelar.style.setProperty("opacity", "1", "important");
+      btnCancelar.style.cursor = "default";
+      if (avisoWhatsApp) avisoWhatsApp.style.display = "none";
+    }
 
     conteudoAgendamento.style.display = "block";
   } catch (err) {
@@ -108,37 +116,34 @@ btnConfirmarCancel.addEventListener("click", async () => {
   btnConfirmarCancel.textContent = "Cancelando...";
 
   try {
-    const res = await fetch(`${API_URL}/agendamentos/${agendamentoId}/cancelar`, {
-      method: "PATCH",
-    });
+    const { error } = await sb
+      .from("agendamentos")
+      .update({ status: "CANCELADO" })
+      .eq("id", agendamentoId);
 
-    if (res.ok) {
-      modalCancelamento.style.display = "none";
-      exibirMensagem("Agendamento cancelado com sucesso! Abrindo WhatsApp...", "sucesso");
-      await carregarDetalhes();
+    if (error) throw error;
 
-      const cliente = document.getElementById("infoCliente").textContent;
-      const servico = document.getElementById("infoServico").textContent;
-      const dataHora = document.getElementById("infoDataHora").textContent;
+    modalCancelamento.style.display = "none";
+    exibirMensagem("Agendamento cancelado com sucesso! Abrindo WhatsApp...", "sucesso");
+    await carregarDetalhes();
 
-      const aviso =
-        `*AVISO DE CANCELAMENTO*\n\n` +
-        `Olá! O seguinte agendamento foi cancelado:\n\n` +
-        `• *Cliente:* ${cliente}\n` +
-        `• *Serviço:* ${servico}\n` +
-        `• *Data/Horário:* ${dataHora}\n` +
-        `• *Código:* #${agendamentoId}\n\n` +
-        `O horário já foi liberado no sistema.`;
+    const cliente = document.getElementById("infoCliente").textContent;
+    const servico = document.getElementById("infoServico").textContent;
+    const dataHora = document.getElementById("infoDataHora").textContent;
 
-      window.open(
-        `https://wa.me/${WHATSAPP_PROFISSIONAL}?text=${encodeURIComponent(aviso)}`,
-        "_blank"
-      );
-    } else {
-      modalCancelamento.style.display = "none";
-      const msg = await res.text();
-      exibirMensagem(`Erro ao cancelar: ${msg}`, "erro");
-    }
+    const aviso =
+      `*AVISO DE CANCELAMENTO*\n\n` +
+      `Olá! O seguinte agendamento foi cancelado:\n\n` +
+      `• *Cliente:* ${cliente}\n` +
+      `• *Serviço:* ${servico}\n` +
+      `• *Data/Horário:* ${dataHora}\n` +
+      `• *Código:* #${agendamentoId}\n\n` +
+      `O horário já foi liberado no sistema.`;
+
+    window.open(
+      `https://wa.me/${WHATSAPP_PROFISSIONAL}?text=${encodeURIComponent(aviso)}`,
+      "_blank"
+    );
   } catch (err) {
     modalCancelamento.style.display = "none";
     exibirMensagem("Falha de conexão ao tentar cancelar.", "erro");

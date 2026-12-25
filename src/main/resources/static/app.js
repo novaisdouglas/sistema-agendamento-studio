@@ -1,5 +1,15 @@
-const API_URL = "https://sistema-agendamento-studio.onrender.com";
+const SUPABASE_URL = "https://bnvcwakatsazovmskhwa.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJudmN3YWthdHNhem92bXNraHdhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3ODAxMzMsImV4cCI6MjExMzM1NjEzM30.xl0E2zAzt6SUDN_2QKFojj9wBZEcgTHfC81m7TwcSDY";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
 const WHATSAPP_PROFISSIONAL = "5544998375875";
+
+// Horário padrão caso a profissional não tenha personalizado o dia
+const HORARIOS_PADRAO = [
+  "08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
+  "13:00", "13:30", "14:00", "14:30", "15:00", "15:30", "16:00", "16:30",
+  "17:00", "17:30", "18:00", "18:30"
+];
 
 const listaServicosContainer = document.getElementById("listaServicosContainer");
 const resumoServicosBox = document.getElementById("resumoServicosBox");
@@ -23,15 +33,6 @@ const dia = String(hoje.getDate()).padStart(2, "0");
 const hojeISO = `${ano}-${mes}-${dia}`;
 dataAgendamento.min = hojeISO;
 
-function extrairHorario(dataIso) {
-  if (!dataIso) return "";
-  const dataObj = new Date(dataIso);
-  return dataObj.toLocaleTimeString("pt-BR", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
 function somarMinutosHorario(horaStr, minutosParaSomar) {
   const [h, m] = horaStr.split(":").map(Number);
   const totalMin = h * 60 + m + minutosParaSomar;
@@ -50,21 +51,6 @@ function esconderMensagem() {
   mensagemBox.style.display = "none";
 }
 
-async function obterMensagemErro(response) {
-  const corpo = await response.text();
-  if (!corpo) return "";
-  try {
-    const erro = JSON.parse(corpo);
-    if (typeof erro === "string") return erro;
-    if (erro && typeof erro === "object") {
-      return Object.values(erro).filter(Boolean).join("<br>");
-    }
-  } catch {
-    return corpo;
-  }
-  return corpo;
-}
-
 function obterServicosSelecionados() {
   return servicosSelecionadosIds
     .map((id) => catalogoServicos.find((s) => s.id === id))
@@ -80,7 +66,6 @@ function calcularBlocosNecessarios() {
 
 function atualizarResumoServicos() {
   const selecionados = obterServicosSelecionados();
-
   if (selecionados.length === 0) {
     resumoServicosBox.style.display = "none";
     return;
@@ -97,14 +82,12 @@ function atualizarResumoServicos() {
 
 function renderizarListaServicos() {
   listaServicosContainer.innerHTML = "";
-
   catalogoServicos.forEach((s) => {
     const selecionado = servicosSelecionadosIds.includes(s.id);
     const duracao = s.duracaoMinutos || 30;
 
     const item = document.createElement("label");
     item.className = `servico-item-card ${selecionado ? "selecionado" : ""}`;
-
     item.innerHTML = `
       <div class="servico-item-info">
         <input type="checkbox" value="${s.id}" ${selecionado ? "checked" : ""}>
@@ -124,14 +107,12 @@ function renderizarListaServicos() {
           exibirMensagem("Você pode selecionar no máximo 3 serviços por sessão.", "erro");
           return;
         }
-
         const duracaoAtual = obterServicosSelecionados().reduce((acc, item) => acc + (item.duracaoMinutos || 30), 0);
         if (duracaoAtual + duracao > 120) {
           checkbox.checked = false;
           exibirMensagem("A soma dos serviços não pode ultrapassar 2 horas (120 min) por sessão.", "erro");
           return;
         }
-
         esconderMensagem();
         servicosSelecionadosIds.push(s.id);
       } else {
@@ -141,8 +122,6 @@ function renderizarListaServicos() {
 
       renderizarListaServicos();
       atualizarResumoServicos();
-
-      // Se já houver uma data escolhida, atualiza os horários disponíveis para a nova duração
       if (dataAgendamento.value) {
         renderizarGradeHorarios(dataAgendamento.value);
       }
@@ -152,12 +131,23 @@ function renderizarListaServicos() {
   });
 }
 
-// 1. Carregar serviços
+// 1. Carregar serviços do Supabase
 async function carregarServicos() {
   try {
-    const response = await fetch(`${API_URL}/servicos`);
-    if (!response.ok) throw new Error("Falha ao carregar serviços");
-    catalogoServicos = await response.json();
+    const { data, error } = await sb
+      .from("servicos")
+      .select("*")
+      .eq("ativo", true)
+      .order("id", { ascending: true });
+
+    if (error) throw error;
+
+    catalogoServicos = data.map((s) => ({
+      id: s.id,
+      nome: s.nome,
+      preco: s.preco,
+      duracaoMinutos: s.duracao_minutos
+    }));
     renderizarListaServicos();
   } catch (err) {
     listaServicosContainer.innerHTML = '<p style="color: #fca5a5; text-align: center;">Não foi possível carregar os serviços.</p>';
@@ -167,38 +157,50 @@ async function carregarServicos() {
 
 let requisicaoGradeAtual = 0;
 
-// 2. Montar grade de horários considerando múltiplos blocos consecutivos
+// 2. Montar grade de horários
 async function renderizarGradeHorarios(dataString) {
   const idRequisicao = ++requisicaoGradeAtual;
 
   gradeHorarios.innerHTML = "";
   horarioSelecionado.value = "";
   btnConfirmar.disabled = true;
-
   if (!dataString) return;
 
   try {
-    // 1. Consulta a configuração do dia (padrão ou personalizada pela profissional)
-    const resDisp = await fetch(`${API_URL}/disponibilidade?data=${dataString}`);
-    if (idRequisicao !== requisicaoGradeAtual) return;
-    if (!resDisp.ok) throw new Error("Erro ao consultar disponibilidade.");
-    const configDia = await resDisp.json();
+    // Busca disponibilidade do dia
+    const { data: dispData, error: dispError } = await sb
+      .from("disponibilidade_dias")
+      .select("*")
+      .eq("data", dataString)
+      .maybeSingle();
 
-    if (configDia.diaFechado || !configDia.horarios || configDia.horarios.length === 0) {
+    if (idRequisicao !== requisicaoGradeAtual) return;
+    if (dispError) throw dispError;
+
+    const configDia = dispData
+      ? { diaFechado: dispData.dia_fechado, horarios: dispData.horarios || [] }
+      : { diaFechado: false, horarios: HORARIOS_PADRAO };
+
+    if (configDia.diaFechado || configDia.horarios.length === 0) {
       gradeHorarios.innerHTML = '<p style="color: #fca5a5; font-size: 0.9em; grid-column: 1/-1; text-align: center;">Não há atendimento disponível nesta data.</p>';
       return;
     }
 
-    // 2. Busca os agendamentos já marcados naquele dia e mapeia TODOS os slots de 30min ocupados
-    const res = await fetch(`${API_URL}/agendamentos?data=${dataString}`);
+    // Busca agendamentos ativos daquele dia
+    const { data: agendados, error: agError } = await sb
+      .from("agendamentos")
+      .select("data_hora_inicio, data_hora_fim, status")
+      .gte("data_hora_inicio", `${dataString}T00:00:00`)
+      .lte("data_hora_inicio", `${dataString}T23:59:59`)
+      .neq("status", "CANCELADO");
+
     if (idRequisicao !== requisicaoGradeAtual) return;
-    if (!res.ok) throw new Error(await obterMensagemErro(res));
-    const agendados = await res.json();
+    if (agError) throw agError;
 
     const slotsOcupadosSet = new Set();
-    agendados.forEach((a) => {
-      let cursor = new Date(a.dataHoraInicio);
-      const fim = new Date(a.dataHoraFim);
+    (agendados || []).forEach((a) => {
+      let cursor = new Date(a.data_hora_inicio);
+      const fim = new Date(a.data_hora_fim);
       while (cursor < fim) {
         const hh = String(cursor.getHours()).padStart(2, "0");
         const mm = String(cursor.getMinutes()).padStart(2, "0");
@@ -218,13 +220,8 @@ async function renderizarGradeHorarios(dataString) {
       horariosJaAdicionados.add(hora);
 
       const dataHoraSlot = new Date(`${dataString}T${hora}:00`);
+      if (dataHoraSlot <= agora) return;
 
-      // Se o horário já passou, não exibe
-      if (dataHoraSlot <= agora) {
-        return;
-      }
-
-      // Verifica se todos os N blocos consecutivos necessários estão abertos E livres
       let cabeNaGrade = true;
       for (let i = 0; i < blocosNecessarios; i++) {
         const slotVerificar = somarMinutosHorario(hora, i * 30);
@@ -258,16 +255,10 @@ async function renderizarGradeHorarios(dataString) {
     }
   } catch (e) {
     if (idRequisicao !== requisicaoGradeAtual) return;
-
-    const semInternet = !navigator.onLine;
-    const textoErro = semInternet
-      ? "Sem conexão com a internet. Verifique seu Wi-Fi ou dados móveis."
-      : "Erro de conexão ao buscar horários. Verifique sua internet e tente novamente.";
-
     gradeHorarios.innerHTML = `
       <div style="grid-column: 1 / -1; text-align: center;">
         <p style="color: #f87171; font-size: 0.9rem; margin-bottom: 10px;">
-          ${textoErro}
+          Erro de conexão ao buscar horários. Verifique sua internet e tente novamente.
         </p>
         <button type="button" id="btnTentarHorarios"
           style="padding: 8px 16px; border-radius: 6px; border: 1px solid #eab308; background: transparent; color: #eab308; font-size: 0.85rem; cursor: pointer;">
@@ -275,14 +266,12 @@ async function renderizarGradeHorarios(dataString) {
         </button>
       </div>
     `;
-
     document.getElementById("btnTentarHorarios").addEventListener("click", () => {
-      document.getElementById("dataAgendamento").dispatchEvent(new Event("change"));
+      dataAgendamento.dispatchEvent(new Event("change"));
     });
   }
 }
 
-// Elementos do Modal
 const modalConfirmacao = document.getElementById("modalConfirmacao");
 const resumoModal = document.getElementById("resumoModal");
 const btnCancelarModal = document.getElementById("btnCancelarModal");
@@ -290,7 +279,6 @@ const btnConfirmarModal = document.getElementById("btnConfirmarModal");
 
 let dadosPendentes = null;
 
-// 3. Envio do Formulário (Abre o card de confirmação)
 form.addEventListener("submit", (e) => {
   e.preventDefault();
 
@@ -304,9 +292,7 @@ form.addEventListener("submit", (e) => {
     exibirMensagem("Por favor, digite seu nome completo (mínimo 4 letras).", "erro");
     return;
   }
-
-  const apenasLetras = /^[A-Za-zÀ-ÖØ-öø-ÿ\s]+$/;
-  if (!apenasLetras.test(nome)) {
+  if (!/^[A-Za-zÀ-ÖØ-öø-ÿ\s]+$/.test(nome)) {
     exibirMensagem("O nome deve conter apenas letras.", "erro");
     return;
   }
@@ -316,44 +302,36 @@ form.addEventListener("submit", (e) => {
     !/^(\d)\1{10}$/.test(telefone) &&
     !/^(\d)\1{7}$/.test(telefone.slice(3));
 
-  if (!whatsappValido) {
-    exibirMensagem("Por favor, digite um WhatsApp válido com DDD (ex: 44999998888).", "erro");
-    return;
-  }
+  if (/\s/.test(telefone)) {
+  exibirMensagem("O número contém espaços. Digite apenas os números, sem espaços (ex: 44999998888).", "erro");
+  return;
+}
 
+if (!whatsappValido) {
+  exibirMensagem("Por favor, digite um WhatsApp válido com DDD, apenas números e sem espaços (ex: 44999998888).", "erro");
+  return;
+}
   if (selecionados.length === 0) {
     exibirMensagem("Por favor, selecione pelo menos um serviço.", "erro");
     return;
   }
-
   if (!data || !hora) {
     exibirMensagem("Por favor, escolha uma data e um horário disponível.", "erro");
     return;
   }
-
   if (data < hojeISO) {
     exibirMensagem("Por favor, escolha uma data a partir de hoje.", "erro");
     return;
   }
 
-  const [ano, mes, dia] = data.split("-");
-  const dataFormatada = `${dia}/${mes}/${ano}`;
-
+  const [anoD, mesD, diaD] = data.split("-");
+  const dataFormatada = `${diaD}/${mesD}/${anoD}`;
   const nomesServicos = selecionados.map((s) => s.nome).join(" + ");
   const duracaoTotal = selecionados.reduce((acc, s) => acc + (s.duracaoMinutos || 30), 0);
   const valorTotal = selecionados.reduce((acc, s) => acc + Number(s.preco || 0), 0);
   const valorFormatado = `R$ ${valorTotal.toFixed(2).replace(".", ",")}`;
 
-  dadosPendentes = {
-    nome,
-    telefone,
-    servicosIds: selecionados.map((s) => s.id),
-    nomesServicos,
-    valorFormatado,
-    data,
-    dataFormatada,
-    hora
-  };
+  dadosPendentes = { nome, telefone, nomesServicos, duracaoTotal, valorTotal, valorFormatado, data, dataFormatada, hora };
 
   resumoModal.innerHTML = `
     <div><strong style="color: #fcd34d;">Cliente:</strong> ${nome}</div>
@@ -363,59 +341,53 @@ form.addEventListener("submit", (e) => {
     <div><strong style="color: #fcd34d;">Valor Total:</strong> ${valorFormatado}</div>
     <div><strong style="color: #fcd34d;">Data e Hora:</strong> ${dataFormatada} às ${hora}</div>
   `;
-
   modalConfirmacao.style.display = "flex";
 });
 
-// Botão Cancelar do Modal
 btnCancelarModal.addEventListener("click", () => {
   modalConfirmacao.style.display = "none";
   dadosPendentes = null;
 });
 
-// Botão Confirmar do Modal (Envia para a API e abre o WhatsApp)
 btnConfirmarModal.addEventListener("click", async () => {
   if (!dadosPendentes) return;
 
-  const { nome, telefone, servicosIds, data, dataFormatada, hora } = dadosPendentes;
+  const { nome, telefone, nomesServicos, duracaoTotal, valorTotal, data, dataFormatada, hora } = dadosPendentes;
   btnConfirmarModal.disabled = true;
   btnConfirmarModal.textContent = "Agendando...";
 
   try {
-    const payload = {
-      nomeCliente: nome,
-      telefoneCliente: telefone,
-      servicosIds: servicosIds,
-      dataHoraInicio: `${data}T${hora}:00`
-    };
+    const blocos = Math.max(1, Math.ceil(duracaoTotal / 30));
+    const horaFim = somarMinutosHorario(hora, blocos * 30);
 
-    const res = await fetch(`${API_URL}/agendamentos`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    });
+    const { data: agendamentoCriado, error } = await sb
+      .from("agendamentos")
+      .insert([{
+        nome_cliente: nome,
+        telefone_cliente: telefone,
+        nome_servico: nomesServicos,
+        preco_servico: valorTotal,
+        data_hora_inicio: `${data}T${hora}:00`,
+        data_hora_fim: `${data}T${horaFim}:00`,
+        status: "CONFIRMADO"
+      }])
+      .select()
+      .single();
 
-    if (!res.ok) {
-      throw new Error(await obterMensagemErro(res));
-    }
+    if (error) throw error;
 
-    const agendamentoCriado = await res.json();
     modalConfirmacao.style.display = "none";
-
-    if (typeof gtag === "function") {
-      gtag("event", "agendamento_concluido");
-    }
+    if (typeof gtag === "function") gtag("event", "agendamento_concluido");
 
     exibirMensagem(`Agendamento de <strong>${nome}</strong> confirmado! Abrindo WhatsApp...`, "sucesso");
 
     const linkGerenciamento = `${window.location.origin}/meu-agendamento.html?id=${agendamentoCriado.id}`;
-
     const mensagemWhatsApp =
       `Olá! Acabei de fazer um agendamento pelo site:\n\n` +
-      `• *Cliente:* ${agendamentoCriado.nomeCliente}\n` +
-      `• *Serviço(s):* ${agendamentoCriado.nomeServico}\n` +
+      `• *Cliente:* ${agendamentoCriado.nome_cliente}\n` +
+      `• *Serviço(s):* ${agendamentoCriado.nome_servico}\n` +
       `• *Data/Horário:* ${dataFormatada} às ${hora}\n` +
-      `• *Valor Total:* R$ ${Number(agendamentoCriado.precoServico).toFixed(2).replace(".", ",")}\n\n` +
+      `• *Valor Total:* R$ ${Number(agendamentoCriado.preco_servico).toFixed(2).replace(".", ",")}\n\n` +
       `• *Link para gerenciar ou cancelar seu horário:*\n\n${linkGerenciamento}\n\n` +
       `Poderia confirmar, por favor?`;
 
@@ -426,10 +398,7 @@ btnConfirmarModal.addEventListener("click", async () => {
     gradeHorarios.innerHTML = '<p style="color: #94a3b8; font-size: 0.9em; grid-column: 1 / -1;">Selecione uma data acima para ver os horários.</p>';
     btnConfirmar.disabled = true;
 
-    window.open(
-      `https://wa.me/${WHATSAPP_PROFISSIONAL}?text=${encodeURIComponent(mensagemWhatsApp)}`,
-      "_blank"
-    );
+    window.open(`https://wa.me/${WHATSAPP_PROFISSIONAL}?text=${encodeURIComponent(mensagemWhatsApp)}`, "_blank");
   } catch (err) {
     modalConfirmacao.style.display = "none";
     exibirMensagem(err.message || "Erro ao realizar agendamento.", "erro");
@@ -447,11 +416,7 @@ function atualizarDataNoChange() {
     renderizarGradeHorarios("");
     return;
   }
-
-  const anoDigitado = Number(valor.split("-")[0]);
-  if (anoDigitado < 2000) {
-    return;
-  }
+  if (Number(valor.split("-")[0]) < 2000) return;
 
   if (valor < hojeISO) {
     exibirMensagem("Não é possível selecionar uma data que já passou.", "erro");
@@ -466,18 +431,13 @@ function atualizarDataNoChange() {
 }
 
 dataAgendamento.addEventListener("change", atualizarDataNoChange);
-
-// Só corrige o campo de volta para hoje quando o usuário terminar de editar e sair do campo
 dataAgendamento.addEventListener("blur", () => {
-  const valor = dataAgendamento.value;
-  if (valor && valor < hojeISO) {
+  if (dataAgendamento.value && dataAgendamento.value < hojeISO) {
     exibirMensagem("Não é possível selecionar uma data que já passou.", "erro");
     dataAgendamento.value = hojeISO;
     renderizarGradeHorarios(hojeISO);
   }
 });
-
-
 
 btnConfirmar.disabled = true;
 carregarServicos();

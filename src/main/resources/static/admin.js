@@ -1,12 +1,17 @@
-const API_URL = "https://sistema-agendamento-studio.onrender.com";
-let senhaAdminAtual = localStorage.getItem("adminPassword") || "";
+const SUPABASE_URL = "https://bnvcwakatsazovmskhwa.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJudmN3YWthdHNhem92bXNraHdhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3ODAxMzMsImV4cCI6MjExMzM1NjEzM30.xl0E2zAzt6SUDN_2QKFojj9wBZEcgTHfC81m7TwcSDY";
+const SENHA_ADMIN = "Natieli2026";
 
-function getHeadersAdmin() {
-  return {
-    "Content-Type": "application/json",
-    "X-Admin-Password": senhaAdminAtual
-  };
-}
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// Horário padrão caso a profissional não tenha personalizado o dia
+const HORARIOS_PADRAO = [
+  "08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
+  "13:00", "13:30", "14:00", "14:30", "15:00", "15:30", "16:00", "16:30",
+  "17:00", "17:30", "18:00", "18:30"
+];
+
+let senhaAdminAtual = localStorage.getItem("adminPassword") || "";
 
 const telaLogin = document.getElementById("telaLogin");
 const formLogin = document.getElementById("formLogin");
@@ -43,37 +48,29 @@ function liberarPainel() {
 
 const erroLogin = document.getElementById("erroLogin");
 
-if (senhaAdminAtual) {
+if (senhaAdminAtual === SENHA_ADMIN) {
   liberarPainel();
+} else {
+  localStorage.removeItem("adminPassword");
+  senhaAdminAtual = "";
 }
 
-formLogin.addEventListener("submit", async (e) => {
+formLogin.addEventListener("submit", (e) => {
   e.preventDefault();
   const senhaDigitada = senhaInput.value.trim();
   if (erroLogin) erroLogin.style.display = "none";
 
-  try {
-    const res = await fetch(`${API_URL}/agendamentos`, {
-      headers: { "X-Admin-Password": senhaDigitada }
-    });
-
-    if (res.ok) {
-      senhaAdminAtual = senhaDigitada;
-      localStorage.setItem("adminPassword", senhaDigitada);
-      liberarPainel();
-    } else {
-      if (erroLogin) {
-        erroLogin.textContent = "Senha incorreta. Tente novamente.";
-        erroLogin.style.display = "block";
-      }
-      senhaInput.value = "";
-      senhaInput.focus();
-    }
-  } catch (err) {
+  if (senhaDigitada === SENHA_ADMIN) {
+    senhaAdminAtual = senhaDigitada;
+    localStorage.setItem("adminPassword", senhaDigitada);
+    liberarPainel();
+  } else {
     if (erroLogin) {
-      erroLogin.textContent = "Não foi possível conectar ao servidor.";
+      erroLogin.textContent = "Senha incorreta. Tente novamente.";
       erroLogin.style.display = "block";
     }
+    senhaInput.value = "";
+    senhaInput.focus();
   }
 });
 
@@ -116,27 +113,34 @@ function inicializarConfiguracaoDia() {
   btnSalvarDisp.addEventListener("click", salvarConfiguracaoDoDia);
 }
 
-
 async function carregarConfiguracaoDoDia(dataString) {
   if (!dataString) return;
   try {
-    const res = await fetch(`${API_URL}/disponibilidade?data=${dataString}`);
-    if (!res.ok) throw new Error();
+    const { data, error } = await sb
+      .from("disponibilidade_dias")
+      .select("*")
+      .eq("data", dataString)
+      .maybeSingle();
 
-    const dados = await res.json();
+    if (error) throw error;
+
+    const dados = data
+      ? { diaFechado: data.dia_fechado, horarios: data.horarios || [] }
+      : { diaFechado: false, horarios: HORARIOS_PADRAO };
+
     checkDiaFechado.checked = dados.diaFechado;
     areaHorariosConfig.style.display = dados.diaFechado ? "none" : "block";
 
     horariosAtivosNoDia = new Set(dados.horarios || []);
     renderizarGradeHorariosAdmin();
   } catch (err) {
-      if (!navigator.onLine || err instanceof TypeError) {
-        exibirMensagem(mensagemDispBox, "Sem conexão com a internet. Verifique seu Wi-Fi ou dados móveis.", "erro");
-      } else {
-        exibirMensagem(mensagemDispBox, "Erro ao carregar configuração do dia.", "erro");
-      }
+    if (!navigator.onLine) {
+      exibirMensagem(mensagemDispBox, "Sem conexão com a internet. Verifique seu Wi-Fi ou dados móveis.", "erro");
+    } else {
+      exibirMensagem(mensagemDispBox, "Erro ao carregar configuração do dia.", "erro");
     }
   }
+}
 
 function renderizarGradeHorariosAdmin() {
   gradeHorariosAdmin.innerHTML = "";
@@ -168,26 +172,23 @@ async function salvarConfiguracaoDoDia() {
   if (!dataSelecionada) return;
 
   const horariosOrdenados = Array.from(horariosAtivosNoDia).sort();
-  const payload = {
-    data: dataSelecionada,
-    diaFechado: checkDiaFechado.checked,
-    horarios: horariosOrdenados
-  };
 
   try {
-    const response = await fetch(`${API_URL}/disponibilidade`, {
-      method: "POST",
-      headers: getHeadersAdmin(),
-      body: JSON.stringify(payload)
-});
+    const { error } = await sb
+      .from("disponibilidade_dias")
+      .upsert(
+        {
+          data: dataSelecionada,
+          dia_fechado: checkDiaFechado.checked,
+          horarios: horariosOrdenados
+        },
+        { onConflict: "data" }
+      );
 
-    if (response.ok) {
-      exibirMensagem(mensagemDispBox, "Disponibilidade salva com sucesso!", "sucesso");
-    } else {
-      exibirMensagem(mensagemDispBox, "Erro ao salvar disponibilidade.", "erro");
-    }
+    if (error) throw error;
+    exibirMensagem(mensagemDispBox, "Disponibilidade salva com sucesso!", "sucesso");
   } catch (err) {
-    exibirMensagem(mensagemDispBox, "Falha de conexão ao salvar.", "erro");
+    exibirMensagem(mensagemDispBox, "Erro ao salvar disponibilidade.", "erro");
   }
 }
 
@@ -256,17 +257,15 @@ function renderizarAgenda() {
   const listaFiltrada = todosAgendamentos.filter((ag) => {
     const dataChave = ag.dataHoraInicio.split("T")[0];
 
-    // Filtro por dia
     if (dataFiltro && dataChave !== dataFiltro) {
       return false;
     }
 
-    // Filtro por nome, telefone ou ID
     if (!termoTexto && !termoNumerico) return true;
 
     const bateNome = termoTexto.length > 0 && normalizarTexto(ag.nomeCliente).includes(termoTexto);
     const bateTelefone = termoNumerico.length > 0 && apenasNumeros(ag.telefoneCliente).includes(termoNumerico);
-    const bateId = termoNumerico.length > 0 && String(ag.id) .includes(termoNumerico);
+    const bateId = termoNumerico.length > 0 && String(ag.id).includes(termoNumerico);
 
     return bateNome || bateTelefone || bateId;
   });
@@ -426,21 +425,24 @@ if (btnLimparFiltros) {
 
 async function carregarTodosAgendamentos() {
   try {
-    const response = await fetch(`${API_URL}/agendamentos`, {
-      headers: getHeadersAdmin()
-    });
+    const { data, error } = await sb
+      .from("agendamentos")
+      .select("*")
+      .order("data_hora_inicio", { ascending: true });
 
-    if (response.status === 401) {
-      localStorage.removeItem("adminPassword");
-      senhaAdminAtual = "";
-      telaLogin.style.display = "flex";
-      painelAdmin.style.display = "none";
-      return;
-    }
-    if (!response.ok) throw new Error("Erro ao buscar agenda.");
+    if (error) throw error;
 
-    todosAgendamentos = await response.json();
-    todosAgendamentos.sort((a, b) => a.dataHoraInicio.localeCompare(b.dataHoraInicio));
+    todosAgendamentos = (data || []).map((ag) => ({
+      id: ag.id,
+      nomeCliente: ag.nome_cliente,
+      telefoneCliente: ag.telefone_cliente,
+      nomeServico: ag.nome_servico,
+      precoServico: ag.preco_servico,
+      dataHoraInicio: ag.data_hora_inicio,
+      dataHoraFim: ag.data_hora_fim,
+      status: ag.status
+    }));
+
     renderizarAgenda();
   } catch (err) {
     agendaAgrupada.innerHTML = `
@@ -479,22 +481,19 @@ btnConfirmarCancelAdmin.addEventListener("click", async () => {
   btnConfirmarCancelAdmin.textContent = "Cancelando...";
 
   try {
-    const response = await fetch(`${API_URL}/agendamentos/${idParaCancelarAdmin}/cancelar`, {
-      method: "PATCH",
-    });
+    const { error } = await sb
+      .from("agendamentos")
+      .update({ status: "CANCELADO" })
+      .eq("id", idParaCancelarAdmin);
 
-    if (response.ok) {
-      modalCancelAdmin.style.display = "none";
-      exibirMensagem(mensagemBox, `Agendamento <strong>#${idParaCancelarAdmin}</strong> de <strong>${ag ? ag.nomeCliente : ""}</strong> cancelado e horário liberado!`, "sucesso");
-      carregarTodosAgendamentos();
-    } else {
-      modalCancelAdmin.style.display = "none";
-      const msg = await response.text();
-      exibirMensagem(mensagemBox, `Erro ao cancelar: ${msg}`, "erro");
-    }
+    if (error) throw error;
+
+    modalCancelAdmin.style.display = "none";
+    exibirMensagem(mensagemBox, `Agendamento <strong>#${idParaCancelarAdmin}</strong> de <strong>${ag ? ag.nomeCliente : ""}</strong> cancelado e horário liberado!`, "sucesso");
+    carregarTodosAgendamentos();
   } catch (err) {
     modalCancelAdmin.style.display = "none";
-    exibirMensagem(mensagemBox, "Falha de conexão ao tentar cancelar.", "erro");
+    exibirMensagem(mensagemBox, "Erro ao tentar cancelar o agendamento.", "erro");
   } finally {
     btnConfirmarCancelAdmin.disabled = false;
     btnConfirmarCancelAdmin.textContent = "Sim, Cancelar";
@@ -531,22 +530,19 @@ btnConfirmarConcluirAdmin.addEventListener("click", async () => {
   btnConfirmarConcluirAdmin.textContent = "Concluindo...";
 
   try {
-    const response = await fetch(`${API_URL}/agendamentos/${idParaConcluirAdmin}/concluir`, {
-      method: "PATCH",
-      headers: getHeadersAdmin()
-    });
+    const { error } = await sb
+      .from("agendamentos")
+      .update({ status: "CONCLUIDO" })
+      .eq("id", idParaConcluirAdmin);
 
-    if (response.ok) {
-      modalConcluirAdmin.style.display = "none";
-      exibirMensagem(mensagemBox, `Atendimento <strong>#${idParaConcluirAdmin}</strong> de <strong>${ag ? ag.nomeCliente : ""}</strong> marcado como concluído!`, "sucesso");
-      carregarTodosAgendamentos();
-    } else {
-      modalConcluirAdmin.style.display = "none";
-      exibirMensagem(mensagemBox, "Erro ao concluir atendimento.", "erro");
-    }
+    if (error) throw error;
+
+    modalConcluirAdmin.style.display = "none";
+    exibirMensagem(mensagemBox, `Atendimento <strong>#${idParaConcluirAdmin}</strong> de <strong>${ag ? ag.nomeCliente : ""}</strong> marcado como concluído!`, "sucesso");
+    carregarTodosAgendamentos();
   } catch (err) {
     modalConcluirAdmin.style.display = "none";
-    exibirMensagem(mensagemBox, "Falha de conexão ao tentar concluir.", "erro");
+    exibirMensagem(mensagemBox, "Erro ao concluir atendimento.", "erro");
   } finally {
     btnConfirmarConcluirAdmin.disabled = false;
     btnConfirmarConcluirAdmin.textContent = "Sim, Concluir";
