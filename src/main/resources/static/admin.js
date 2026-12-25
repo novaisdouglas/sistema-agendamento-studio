@@ -6,9 +6,8 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 // Horário padrão caso a profissional não tenha personalizado o dia
 const HORARIOS_PADRAO = [
-  "08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
-  "13:00", "13:30", "14:00", "14:30", "15:00", "15:30", "16:00", "16:30",
-  "17:00", "17:30", "18:00", "18:30"
+  "14:00", "14:30", "15:00", "15:30", "16:00", "16:30",
+  "17:00", "17:30", "18:00"
 ];
 
 let senhaAdminAtual = localStorage.getItem("adminPassword") || "";
@@ -124,9 +123,13 @@ async function carregarConfiguracaoDoDia(dataString) {
 
     if (error) throw error;
 
+        const diaSemana = new Date(`${dataString}T12:00:00`).getDay();
+    const fechadoPorPadrao = diaSemana === 0 || diaSemana === 1; // 0 = Domingo, 1 = Segunda
+
     const dados = data
       ? { diaFechado: data.dia_fechado, horarios: data.horarios || [] }
-      : { diaFechado: false, horarios: HORARIOS_PADRAO };
+      : { diaFechado: fechadoPorPadrao, horarios: fechadoPorPadrao ? [] : HORARIOS_PADRAO };
+
 
     checkDiaFechado.checked = dados.diaFechado;
     areaHorariosConfig.style.display = dados.diaFechado ? "none" : "block";

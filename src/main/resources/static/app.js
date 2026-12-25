@@ -6,9 +6,8 @@ const WHATSAPP_PROFISSIONAL = "5544998375875";
 
 // Horário padrão caso a profissional não tenha personalizado o dia
 const HORARIOS_PADRAO = [
-  "08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
-  "13:00", "13:30", "14:00", "14:30", "15:00", "15:30", "16:00", "16:30",
-  "17:00", "17:30", "18:00", "18:30"
+  "14:00", "14:30", "15:00", "15:30", "16:00", "16:30",
+  "17:00", "17:30", "18:00"
 ];
 
 const listaServicosContainer = document.getElementById("listaServicosContainer");
@@ -177,9 +176,12 @@ async function renderizarGradeHorarios(dataString) {
     if (idRequisicao !== requisicaoGradeAtual) return;
     if (dispError) throw dispError;
 
-    const configDia = dispData
+      const diaSemana = new Date(`${dataString}T12:00:00`).getDay();
+      const fechadoPorPadrao = diaSemana === 0 || diaSemana === 1; // 0 = Domingo, 1 = Segunda
+
+      const configDia = dispData
       ? { diaFechado: dispData.dia_fechado, horarios: dispData.horarios || [] }
-      : { diaFechado: false, horarios: HORARIOS_PADRAO };
+      : { diaFechado: fechadoPorPadrao, horarios: fechadoPorPadrao ? [] : HORARIOS_PADRAO };
 
     if (configDia.diaFechado || configDia.horarios.length === 0) {
       gradeHorarios.innerHTML = '<p style="color: #fca5a5; font-size: 0.9em; grid-column: 1/-1; text-align: center;">Não há atendimento disponível nesta data.</p>';
