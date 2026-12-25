@@ -1,131 +1,71 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Agendamento de Atendimento</title>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-EHPWLRGBZM"></script>
-  <script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-EHPWLRGBZM');
-  </script>
-  <link rel="stylesheet" href="style.css?v=18"> <!-- Sempre que o arquivo for atualizado, aumentar o número após o ?v= -->
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta http-equiv="Pragma" content="no-cache">
-  <meta http-equiv="Expires" content="0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Novo endereço — Studio Natieli Novais</title>
+  <style>
+    body {
+      background: #0f0f10;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+      text-align: center;
+    }
+    .card {
+      background: #18181b;
+      border: 1px solid #3f3f46;
+      border-radius: 12px;
+      padding: 32px 24px;
+      max-width: 420px;
+      width: 100%;
+    }
+    h2 {
+      color: #fcd34d;
+      margin: 0 0 12px;
+      font-size: 1.4rem;
+    }
+    p {
+      color: #cbd5e1;
+      line-height: 1.5;
+      margin: 0 0 20px;
+      font-size: 0.95rem;
+    }
+    .btn {
+      display: inline-block;
+      background: #eab308;
+      color: #0f0f10;
+      text-decoration: none;
+      font-weight: 700;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+    .btn:hover {
+      background: #fcd34d;
+    }
+    small {
+      display: block;
+      margin-top: 16px;
+      color: #94a3b8;
+      font-size: 0.8rem;
+    }
+  </style>
 </head>
 <body>
-
-  <div class="container">
-
-    <div class="logo-header">
-      <img src="logo.png" alt="Natieli Novais Studio">
-    </div>
-
-    <!-- Card do Formulário de Agendamento -->
-    <div class="card">
-      <h2>Novo Agendamento</h2>
-      
-      <div id="mensagemBox" class="mensagem"></div>
-
-      <form id="formAgendamento">
-        <div class="campo">
-          <label for="nomeCliente">Seu Nome:</label>
-          <input type="text" id="nomeCliente" minlength="4" placeholder="Ex: Maria Silva" required>
-        </div>
-
-        <div class="campo">
-          <label for="telefoneCliente">WhatsApp (com DDD):</label>
-          <input type="tel" id="telefoneCliente" required placeholder="Ex: 44999998888">
-        </div>
-
-        <div class="campo">
-          <label>Escolha os Serviços <span style="font-size: 0.82em; color: #94a3b8; font-weight: normal;">(até 3 por sessão)</span>:</label>
-          <div id="listaServicosContainer" class="lista-servicos-grid">
-            <p style="text-align: center; color: #94a3b8; font-size: 0.9em;">Carregando serviços...</p>
-          </div>
-          
-          <!-- Resumo dinâmico dos serviços selecionados -->
-          <div id="resumoServicosBox" style="
-            display: none;
-            margin-top: 10px;
-            padding: 10px 14px;
-            border-radius: 8px;
-            background: rgba(212, 175, 55, 0.08);
-            border: 1px solid rgba(212, 175, 55, 0.3);
-            font-size: 0.88rem;
-            color: #f8fafc;
-            justify-content: space-between;
-            align-items: center;
-          ">
-            <span id="resumoQtdTempo">0 serviços • 0 min</span>
-            <strong id="resumoValorTotal" style="color: #d4af37; font-size: 1rem;">R$ 0,00</strong>
-          </div>
-        </div>
-
-        <div class="campo">
-          <label for="dataAgendamento">Escolha o Dia:</label>
-          <input type="date" id="dataAgendamento" required>
-          <small id="avisoDia" style="text-align: center; color: #666; display: block; margin-top: 4px;">Horário padrão: Terça a Sábado (sujeito a horários extras)</small>
-        </div>
-
-        <div class="campo">
-          <div id="gradeHorarios" class="grade-horarios">
-            <p style="text-align: center; color: #94a3b8; font-size: 0.9em; grid-column: 1 / -1;">Selecione uma data acima para ver os horários.</p>
-          </div>
-          <!-- Guarda o horário selecionado -->
-          <input type="hidden" id="horarioSelecionado" required>
-        </div>
-
-        <button type="submit" id="btnConfirmar">Confirmar Agendamento</button>
-        <p style="text-align: center; font-size: 0.85em; color: #94a3b8; margin-top: 12px;">
-          Ao clicar em confirmar, você será redirecionado(a) para o WhatsApp da profissional com uma mensagem pronta. Basta enviá-la para concluir.
-        </p>
-      </form>
-    </div>
-  </div>
-
-  <div id="modalConfirmacao" class="modal-overlay" style="display: none;">
-    <div class="card modal-card">
-      <h2 style="font-size: 1.6rem; margin-bottom: 10px;">Confirmar Agendamento?</h2>
-      <p style="color: #cbd5e1; font-size: 0.92rem; text-align: center; margin-bottom: 18px;">
-        Verifique os dados abaixo antes de finalizar:
-      </p>
-      <div id="resumoModal" style="
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(212, 175, 55, 0.25);
-        border-radius: 10px;
-        padding: 14px;
-        margin-bottom: 20px;
-        font-size: 0.92rem;
-        line-height: 1.7;
-        color: #f8fafc;
-      "></div>
-      <div style="display: flex; gap: 12px;">
-        <button type="button" id="btnCancelarModal" class="btn-secundario-modal">Cancelar</button>
-        <button type="button" id="btnConfirmarModal" class="btn-confirmar" style="margin-top: 0;">
-          Confirmar
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <footer class="footer-estudio">
-    <p>&copy; 2026 <strong>Studio Natieli Novais</strong> — Todos os direitos reservados.</p>
-    <p class="creditos-dev">
-      Desenvolvido por 
-      <a href="https://www.instagram.com/douglaas_novais/" target="_blank" rel="noopener noreferrer">
-        <span style="color: #eab308; text-decoration: underline; cursor: pointer;">
-          Douglas Novais
-        </span>
-      </a>
+  <div class="card">
+    <h2>Nosso site mudou de endereço!</h2>
+    <p>
+      Para deixar o agendamento mais rápido e estável, agora atendemos em um novo link.
+      Por favor, salve o novo endereço nos seus favoritos.
     </p>
-  </footer>
-
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=18"></script> <!-- Sempre que o arquivo for atualizado, aumentar o número após o ?v= -->
+    <a class="btn" href="https://studio-natieli.vercel.app">Ir para o novo site</a>
+    <small>Se você já tinha um horário marcado, seu link antigo de consulta continua funcionando normalmente.</small>
+  </div>
 </body>
 </html>

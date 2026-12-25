@@ -1,86 +1,75 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Meu Agendamento</title>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-EHPWLRGBZM"></script>
-  <script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-EHPWLRGBZM');
-  </script>
-  <link rel="stylesheet" href="style.css?v=13"> <!-- Sempre que o arquivo for atualizado, aumentar o número após o ?v= -->
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta http-equiv="Pragma" content="no-cache">
-  <meta http-equiv="Expires" content="0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Consultar Agendamento — Studio Natieli Novais</title>
+  <style>
+    body {
+      background: #0f0f10;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+      text-align: center;
+    }
+    .card {
+      background: #18181b;
+      border: 1px solid #3f3f46;
+      border-radius: 12px;
+      padding: 32px 24px;
+      max-width: 420px;
+      width: 100%;
+    }
+    h2 {
+      color: #fcd34d;
+      margin: 0 0 12px;
+      font-size: 1.4rem;
+    }
+    p {
+      color: #cbd5e1;
+      line-height: 1.5;
+      margin: 0 0 20px;
+      font-size: 0.95rem;
+    }
+    .btn {
+      display: inline-block;
+      background: #eab308;
+      color: #0f0f10;
+      text-decoration: none;
+      font-weight: 700;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+    .btn:hover {
+      background: #fcd34d;
+    }
+  </style>
 </head>
 <body>
-  <div class="container">
-    <div class="card">
-      <h2>Detalhes do Agendamento</h2>
-      <div id="mensagemBox" class="mensagem" style="display: none;"></div>
-
-      <div id="carregando" style="text-align: center; color: #666; margin: 20px 0;">
-        Carregando informações...
-      </div>
-
-      <div id="conteudoAgendamento" style="display: none; line-height: 1.8; margin: 15px 0;">
-        <p>• <strong>Código:</strong> <span id="infoId"></span></p>
-        <p>• <strong>Cliente:</strong> <span id="infoCliente"></span></p>
-        <p>• <strong>Serviço:</strong> <span id="infoServico"></span></p>
-        <p>• <strong>Data/Horário:</strong> <span id="infoDataHora"></span></p>
-        <p>• <strong>Status:</strong> <span id="infoStatus" class="status-badge"></span></p>
-
-        <div style="margin-top: 25px;">
-          <button type="button" id="btnCancelar" class="btn-cancelar" style="width: 100%; padding: 12px; background-color: #dc2626; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;">
-            Cancelar Agendamento
-          </button>
-          <p id="avisoWhatsApp" style="text-align: center; font-size: 0.85em; color: #94a3b8; margin-top: 12px;">
-        Ao clicar em cancelar, você será redirecionado(a) para o WhatsApp da profissional com uma mensagem pronta. Basta enviá-la para concluir.</p>
-        </div>
-      </div>
-
-      <div style="margin-top: 20px; text-align: center;">
-        <a href="index.html" style="color: #4b6b55; text-decoration: none; font-size: 0.9em;">← Fazer um novo agendamento</a>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal de Confirmação de Cancelamento -->
-  <div id="modalCancelamento" class="modal-overlay" style="display: none;">
-    <div class="card modal-card">
-      <h2 style="font-size: 1.6rem; margin-bottom: 10px;">Cancelar Agendamento?</h2>
-      <p style="color: #cbd5e1; font-size: 0.92rem; text-align: center; margin-bottom: 20px;">
-        Tem certeza que deseja cancelar o agendamento <strong style="color: #fcd34d;" id="codigoModalCancelamento"></strong>? Esta ação não pode ser desfeita.
-      </p>
-
-      <div style="display: flex; gap: 12px;">
-        <button type="button" id="btnFecharModalCancel" class="btn-secundario-modal">
-          Voltar
-        </button>
-        <button type="button" id="btnConfirmarCancel" class="btn-cancelar" style="width: 100%; padding: 14px; font-size: 0.95rem; border-radius: 10px;">
-          Sim, Cancelar
-        </button>
-      </div>
-    </div>
-  </div>
-
-    <footer class="footer-estudio">
-    <p>&copy; 2026 <strong>Studio Natieli Novais</strong> — Todos os direitos reservados.</p>
-    <p class="creditos-dev">
-      Desenvolvido por 
-      <a href="https://www.instagram.com/douglaas_novais/" target="_blank" rel="noopener noreferrer">
-        <span style="color: #eab308; text-decoration: underline; cursor: pointer;">
-          Douglas Novais
-        </span>
-      </a>
+  <div class="card">
+    <h2>Seu agendamento mudou de endereço!</h2>
+    <p>
+      Nosso sistema agora está em um novo link mais rápido.
+      Clique abaixo para visualizar ou gerenciar seu horário normalmente.
     </p>
-  </footer>
+    <a id="btnNovoLink" class="btn" href="https://studio-natieli.vercel.app/meu-agendamento.html">
+      Ver meu agendamento
+    </a>
+  </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="meu-agendamento.js?v=13"></script> <!-- Sempre que o arquivo for atualizado, aumentar o número após o ?v= -->
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get("id");
+    if (id) {
+      document.getElementById("btnNovoLink").href =
+        `https://studio-natieli.vercel.app/meu-agendamento.html?id=${encodeURIComponent(id)}`;
+    }
+  </script>
 </body>
 </html>
