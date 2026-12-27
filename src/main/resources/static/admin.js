@@ -426,11 +426,37 @@ if (btnLimparFiltros) {
   });
 }
 
+function formatarDataHoraLocalIso(data) {
+  const ano = data.getFullYear();
+  const mes = String(data.getMonth() + 1).padStart(2, "0");
+  const dia = String(data.getDate()).padStart(2, "0");
+  const hora = String(data.getHours()).padStart(2, "0");
+  const min = String(data.getMinutes()).padStart(2, "0");
+  const seg = String(data.getSeconds()).padStart(2, "0");
+  return `${ano}-${mes}-${dia}T${hora}:${min}:${seg}`;
+}
+
 async function carregarTodosAgendamentos() {
   try {
+    const agora = new Date();
+    const hoje = formatarDataLocal(agora); // ex: "2026-12-27"
+    const inicioDeHojeIso = `${hoje}T00:00:00`;
+    const agoraIso = formatarDataHoraLocalIso(agora);
+
+    // 1. Conclui automaticamente qualquer agendamento CONFIRMADO cujo horário de término já passou
+    await sb
+      .from("agendamentos")
+      .update({ status: "CONCLUIDO" })
+      .eq("status", "CONFIRMADO")
+      .lte("data_hora_fim", agoraIso);
+
+    // 2. Busca apenas agendamentos de HOJE (00:00) em diante
+    // -> Os de hoje que já acabaram aparecem como CONCLUIDO até 23:59
+    // -> Os de dias anteriores (depois da meia-noite) somem da agenda
     const { data, error } = await sb
       .from("agendamentos")
       .select("*")
+      .gte("data_hora_inicio", inicioDeHojeIso)
       .order("data_hora_inicio", { ascending: true });
 
     if (error) throw error;
@@ -454,6 +480,8 @@ async function carregarTodosAgendamentos() {
       </p>`;
   }
 }
+
+
 
 const modalCancelAdmin = document.getElementById("modalCancelAdmin");
 const textoModalCancelAdmin = document.getElementById("textoModalCancelAdmin");
