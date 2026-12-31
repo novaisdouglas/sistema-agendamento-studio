@@ -359,6 +359,24 @@ btnConfirmarModal.addEventListener("click", async () => {
   btnConfirmarModal.textContent = "Agendando...";
 
   try {
+    // Trava: máximo de 2 agendamentos ativos (CONFIRMADO) por telefone
+    const { count, error: erroContagem } = await sb
+      .from("agendamentos")
+      .select("*", { count: "exact", head: true })
+      .eq("telefone_cliente", telefone)
+      .eq("status", "CONFIRMADO");
+
+    if (erroContagem) throw erroContagem;
+
+    if (count >= 2) {
+      modalConfirmacao.style.display = "none";
+      exibirMensagem(
+        "Você já possui 2 agendamentos ativos. Cancele ou aguarde concluir um deles para marcar outro.",
+        "erro"
+      );
+      return;
+    }
+
     const blocos = Math.max(1, Math.ceil(duracaoTotal / 30));
     const horaFim = somarMinutosHorario(hora, blocos * 30);
 
