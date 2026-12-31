@@ -34,14 +34,73 @@
         <p>• <strong>Data/Horário:</strong> <span id="infoDataHora"></span></p>
         <p>• <strong>Status:</strong> <span id="infoStatus" class="status-badge"></span></p>
 
-        <div style="margin-top: 25px;">
-          <button type="button" id="btnCancelar" class="btn-cancelar" style="width: 100%; padding: 12px; background-color: #dc2626; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;">
-            Cancelar Agendamento
-          </button>
-          <p id="avisoWhatsApp" style="text-align: center; font-size: 0.85em; color: #94a3b8; margin-top: 12px;">
-        Ao clicar em cancelar, você será redirecionado(a) para o WhatsApp da profissional com uma mensagem pronta. Basta enviá-la para concluir.</p>
-        </div>
-      </div>
+        <div style="margin-top: 25px; display: flex; flex-direction: column; gap: 12px;">
+  <a
+  id="btnGoogleAgenda"
+  target="_blank"
+  rel="noopener noreferrer"
+  style="
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 11px 14px;
+    text-align: center;
+    text-decoration: none;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #f5b942;
+    background-color: rgba(245, 185, 66, 0.1);
+    border: 1px solid rgba(245, 185, 66, 0.45);
+    border-radius: 8px;
+    box-sizing: border-box;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  "
+  onmouseover="this.style.backgroundColor='rgba(245, 185, 66, 0.18)'; this.style.borderColor='#f5b942';"
+  onmouseout="this.style.backgroundColor='rgba(245, 185, 66, 0.1)'; this.style.borderColor='rgba(245, 185, 66, 0.45)';"
+>
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+    <line x1="16" y1="2" x2="16" y2="6"></line>
+    <line x1="8" y1="2" x2="8" y2="6"></line>
+    <line x1="3" y1="10" x2="21" y2="10"></line>
+  </svg>
+  <span>Adicionar ao Google Agenda</span>
+</a>
+
+<p id="avisoGoogleAgenda" style="display: none; text-align: center; font-size: 0.85em; color: #94a3b8; margin: -4px 0 2px;">
+  Caso queira um lembrete para não esquecer do seu horário, toque acima e <strong>salve</strong> no Google Agenda.
+</p>
+
+
+<div id="divisoriaBotoes" style="display: none; height: 1px; width: 100%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent); margin: 4px 0;"></div>
+
+
+  <button
+    type="button"
+    id="btnCancelar"
+    class="btn-cancelar"
+    style="
+      width: 100%;
+      padding: 11px 14px;
+      background-color: rgba(220, 38, 38, 0.12);
+      color: #fca5a5;
+      border: 1px solid rgba(220, 38, 38, 0.4);
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+    "
+  >
+    Cancelar Agendamento
+  </button>
+
+  <p id="avisoWhatsApp" style="text-align: center; font-size: 0.85em; color: #94a3b8; margin-top: 2px;">
+    Ao cancelar, o WhatsApp da profissional será aberto com uma mensagem pronta. Basta enviá-la para <strong>confirmar o aviso</strong>.
+  </p>
+</div>
+
 
       <div style="margin-top: 20px; text-align: center;">
         <a href="index.html" style="color: #4b6b55; text-decoration: none; font-size: 0.9em;">← Fazer um novo agendamento</a>

@@ -39,6 +39,52 @@ function formatarDataBrasil(dataIso) {
     .replace(",", " às");
 }
 
+function formatarDataGoogleAgenda(dataIso) {
+  // Converte "2026-12-28T14:30:00" para "20261228T143000"
+  return dataIso
+    .replace(/[-:]/g, "")
+    .split(".")[0];
+}
+
+function configurarBotaoGoogleAgenda(ag) {
+const btn = document.getElementById("btnGoogleAgenda");
+const divisoria = document.getElementById("divisoriaBotoes");
+const avisoAgenda = document.getElementById("avisoGoogleAgenda");
+
+if (!btn || !ag || ag.status === "CANCELADO" || ag.status === "CONCLUIDO") {
+  if (btn) btn.style.display = "none";
+  if (divisoria) divisoria.style.display = "none";
+  if (avisoAgenda) avisoAgenda.style.display = "none";
+  return;
+}
+
+  const nomeServico = ag.nome_servico || "Atendimento";
+  const nomeCliente = ag.nome_cliente || "";
+  const dataInicio = ag.data_hora_inicio;
+  const dataFim = ag.data_hora_fim;
+
+  if (!dataInicio || !dataFim) return;
+
+  const titulo = `${nomeServico} — Studio Natieli Novais`;
+  const inicio = formatarDataGoogleAgenda(dataInicio);
+  const fim = formatarDataGoogleAgenda(dataFim);
+  const linkConsulta = `${window.location.origin}/meu-agendamento.html?id=${encodeURIComponent(ag.id)}`;
+  const detalhes = `Olá, ${nomeCliente}! Seu horário está confirmado.\n\nServiço: ${nomeServico}\nPara consultar ou cancelar: ${linkConsulta}`;
+
+  const query = new URLSearchParams({
+    action: "TEMPLATE",
+    text: titulo,
+    dates: `${inicio}/${fim}`,
+    details: detalhes,
+    ctz: "America/Sao_Paulo"
+  });
+
+  btn.href = `https://calendar.google.com/calendar/render?${query.toString()}`;
+  btn.style.display = "flex";
+if (divisoria) divisoria.style.display = "block";
+if (avisoAgenda) avisoAgenda.style.display = "block";
+}
+
 async function carregarDetalhes() {
   if (!agendamentoId) {
     carregando.style.display = "none";
@@ -87,6 +133,7 @@ async function carregarDetalhes() {
       if (avisoWhatsApp) avisoWhatsApp.style.display = "none";
     }
 
+    configurarBotaoGoogleAgenda(ag);
     conteudoAgendamento.style.display = "block";
   } catch (err) {
     carregando.style.display = "none";
