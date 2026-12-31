@@ -69,7 +69,7 @@ if (!btn || !ag || ag.status === "CANCELADO" || ag.status === "CONCLUIDO") {
   const inicio = formatarDataGoogleAgenda(dataInicio);
   const fim = formatarDataGoogleAgenda(dataFim);
   const linkConsulta = `${window.location.origin}/meu-agendamento.html?id=${encodeURIComponent(ag.id)}`;
-  const detalhes = `Olá, ${nomeCliente}! Seu horário está confirmado.\n\nServiço: ${nomeServico}\nPara consultar ou cancelar: ${linkConsulta}`;
+  const detalhes = `Olá, ${nomeCliente}! Lembrete do seu atendimento.\n\nServiço: ${nomeServico}\nPara consultar ou cancelar: ${linkConsulta}`;
 
   const query = new URLSearchParams({
     action: "TEMPLATE",
