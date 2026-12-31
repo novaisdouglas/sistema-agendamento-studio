@@ -390,7 +390,7 @@ btnConfirmarModal.addEventListener("click", async () => {
       `• *Serviço(s):* ${agendamentoCriado.nome_servico}\n` +
       `• *Data/Horário:* ${dataFormatada} às ${hora}\n` +
       `• *Valor Total:* R$ ${Number(agendamentoCriado.preco_servico).toFixed(2).replace(".", ",")}\n\n` +
-      `• *Link para gerenciar ou cancelar seu horário:*\n\n${linkGerenciamento}\n\n` +
+      `• *Link para salvar no Google Agenda, consultar ou cancelar:*\n\n${linkGerenciamento}\n\n` +
       `Poderia confirmar, por favor?`;
 
     form.reset();
